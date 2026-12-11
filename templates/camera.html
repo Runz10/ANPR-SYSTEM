@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Camera - AI ANPR</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        :root {
+            --cream: #E9E6DD;
+            --taupe: #C4AD9D;
+            --black: #000000;
+            --coral: #F57251;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: "Inter", sans-serif;
+            background: var(--cream);
+            color: var(--black);
+            min-height: 100vh;
+            padding: 25px 20px;
+        }
+
+        .clean-container {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 20px;
+            padding: 1.8rem;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+            margin-bottom: 16px;
+        }
+
+        .camera-feed {
+            width: 100%;
+            min-height: 300px;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            background: #000;
+            border-radius: 14px;
+            border: 3px solid var(--taupe);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 50px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .status-live {
+            background: rgba(245, 114, 81, 0.15);
+            color: var(--coral);
+            border: 1px solid var(--coral);
+        }
+
+        .session-bar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .session-stat {
+            background: var(--cream);
+            border: 1px solid var(--taupe);
+            border-radius: 10px;
+            padding: 8px 14px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .session-stat span {
+            color: var(--coral);
+            font-weight: 800;
+        }
+
+        .detection-card {
+            background: var(--cream);
+            border: 1px solid var(--taupe);
+            border-radius: 14px;
+            padding: 1rem 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .detection-card:last-child {
+            margin-bottom: 0;
+        }
+
+        .plate-display {
+            font-size: 1.7rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--coral);
+        }
+
+        .plate-display.watchlist-plate {
+            color: #dc3545;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .info-card {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .info-card .label {
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #666;
+            margin-bottom: 3px;
+        }
+
+        .info-card .value {
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .vehicle-index,
+        .watchlist-tag {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .vehicle-index {
+            background: var(--black);
+            color: var(--white);
+            margin-bottom: 8px;
+        }
+
+        .watchlist-tag {
+            background: #dc3545;
+            color: var(--white);
+            margin-left: 6px;
+        }
+
+        .btn-back {
+            background: var(--taupe);
+            color: var(--black);
+            border: none;
+            padding: 9px 22px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-back:hover {
+            background: var(--black);
+            color: var(--white);
+        }
+
+        .snap-flash {
+            animation: flash 0.5s ease-in-out;
+        }
+
+        .watchlist-flash {
+            animation: watchFlash 0.5s ease-in-out;
+        }
+
+        @keyframes flash {
+            50% {
+                border-color: var(--coral);
+                box-shadow: 0 0 30px rgba(245, 114, 81, 0.4);
+            }
+        }
+
+        @keyframes watchFlash {
+            50% {
+                border-color: #dc3545;
+                box-shadow: 0 0 40px rgba(220, 53, 69, 0.6);
+            }
+        }
+
+        #watchlistAlert {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #dc3545;
+            color: var(--white);
+            padding: 14px 28px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 1rem;
+            box-shadow: 0 8px 25px rgba(220, 53, 69, 0.4);
+            z-index: 9999;
+            text-align: center;
+            min-width: 320px;
+        }
+
+        #watchlistAlert .alert-plate {
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+            margin-top: 4px;
+        }
+
+        #watchlistAlert .alert-reason {
+            font-size: 0.82rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        #noDetection {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="watchlistAlert">
+        <div>
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            WATCHLIST PLATE DETECTED
+        </div>
+        <div class="alert-plate" id="alertPlate"></div>
+        <div class="alert-reason" id="alertReason"></div>
+    </div>
+
+    <div class="container">
+        <div class="clean-container">
+            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                <h1 class="fw-bold m-0 fs-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-camera-video-fill" style="color:var(--coral);"></i>
+                    Live Camera Detection
+                </h1>
+
+                <span class="status-badge status-live">
+                    <i class="bi bi-circle-fill" style="font-size:0.5rem;"></i>
+                    LIVE
+                </span>
+            </div>
+
+            <p class="text-muted mb-3" style="font-size:0.88rem;">
+                Live browser camera with automatic plate detection.
+            </p>
+            
+            <div class="mb-3 d-flex gap-2 align-items-center">
+             <label for="cameraSelect" class="fw-bold">Camera:</label>
+              <select id="cameraSelect" class="form-select" style="max-width:420px;"></select>
+            </div>
+            <video
+                class="camera-feed"
+                id="cameraFeed"
+                autoplay
+                muted
+                playsinline>
+            </video>
+
+            <canvas id="captureCanvas" hidden></canvas>
+
+            <div class="session-bar">
+                <div class="session-stat">
+                    <i class="bi bi-camera" style="color:var(--coral);"></i>
+                    Session Detections:
+                    <span id="sessionCount">0</span>
+                </div>
+
+                <div class="session-stat">
+                    <i class="bi bi-clock" style="color:var(--coral);"></i>
+                    Last Snap:
+                    <span id="lastTime">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="clean-container" id="resultPanel">
+            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                <i class="bi bi-card-text"></i>
+                Last Detection
+            </h5>
+
+            <div id="noDetection">
+                <p>
+                    <i class="bi bi-hourglass-split"></i>
+                    Starting camera…
+                </p>
+            </div>
+
+            <div id="detectionResults"></div>
+
+            <div class="mt-3 text-center" id="snapImageWrap" style="display:none;">
+                <img
+                    id="snapImage"
+                    src=""
+                    style="max-width:100%; border-radius:10px; border:2px solid var(--taupe);"
+                    alt="Snapped Image">
+            </div>
+        </div>
+
+        <div class="mt-2 pb-4 d-flex gap-2 justify-content-center flex-wrap">
+            <a href="/" class="btn-back">
+                <i class="bi bi-arrow-left"></i>
+                Dashboard
+            </a>
+
+            <a href="/history" class="btn-back" style="background:var(--black); color:var(--white);">
+                <i class="bi bi-clock-history"></i>
+                History
+            </a>
+
+            <a href="/watchlist" class="btn-back" style="background:var(--coral); color:var(--white);">
+                <i class="bi bi-shield-exclamation"></i>
+                Watchlist
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let alertTimeout;
+        let lastEventId = 0;
+        let cameraReady = false;
+        let sendingFrame = false;
+
+        function buildDetectionCard(detection, index) {
+            const watchlist = detection.is_watchlist;
+
+            return `
+                <div class="detection-card">
+                    <span class="vehicle-index">
+                        <i class="bi bi-car-front"></i> Vehicle ${index}
+                    </span>
+
+                    ${watchlist
+                        ? '<span class="watchlist-tag"><i class="bi bi-exclamation-triangle-fill"></i> WATCHLIST</span>'
+                        : ""
+                    }
+
+                    <p class="text-uppercase mb-0"
+                       style="color:#666; font-size:0.65rem; letter-spacing:2px; margin-top:6px;">
+                        Detected Plate
+                    </p>
+
+                    <div class="plate-display ${watchlist ? "watchlist-plate" : ""}">
+                        ${detection.plate}
+                    </div>
+
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <div class="label">State</div>
+                            <div class="value">${detection.state}</div>
+                        </div>
+
+                        <div class="info-card">
+                            <div class="label">Vehicle</div>
+                            <div class="value">${detection.vehicle_type}</div>
+                        </div>
+
+                        <div class="info-card">
+                            <div class="label">JPJ Class</div>
+                            <div class="value">${detection.jpj_class}</div>
+                        </div>
+
+                        <div class="info-card">
+                            <div class="label">Category</div>
+                            <div class="value">${detection.category}</div>
+                        </div>
+
+                        <div class="info-card">
+                            <div class="label">Confidence</div>
+                            <div class="value">
+                                ${(detection.conf * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let activeStream = null;
+
+async function startCamera(deviceId = null) {
+    const video = document.getElementById("cameraFeed");
+
+    if (activeStream) {
+        activeStream.getTracks().forEach(track => track.stop());
+    }
+
+    const constraints = {
+        video: deviceId
+            ? {
+                deviceId: { exact: deviceId },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+            : true,
+        audio: false
+    };
+
+    try {
+        activeStream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = activeStream;
+
+        video.onloadedmetadata = () => {
+            cameraReady = true;
+        };
+
+    } catch (error) {
+        console.error("[CAMERA ERROR]", error);
+        document.getElementById("noDetection").innerHTML =
+            `<p class="text-danger">Could not start the selected camera.</p>`;
+    }
+}
+
+async function loadCameraList() {
+    // Permission is required before Windows reveals camera names.
+    const permissionStream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: false
+    });
+
+    permissionStream.getTracks().forEach(track => track.stop());
+
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const cameras = devices.filter(device => device.kind === "videoinput");
+    const selector = document.getElementById("cameraSelect");
+
+    selector.innerHTML = "";
+
+    cameras.forEach((camera, index) => {
+        const option = document.createElement("option");
+        option.value = camera.deviceId;
+        option.textContent = camera.label || `Camera ${index + 1}`;
+        selector.appendChild(option);
+    });
+
+    // Prefer a camera that is not labelled Integrated/Internal.
+    const externalCamera = cameras.find(camera =>
+        !/integrated|internal/i.test(camera.label)
+    );
+
+    const selectedCamera = externalCamera || cameras[0];
+
+    if (selectedCamera) {
+        selector.value = selectedCamera.deviceId;
+        await startCamera(selectedCamera.deviceId);
+    }
+
+    selector.addEventListener("change", () => {
+        cameraReady = false;
+        startCamera(selector.value);
+    });
+}
+
+        function sendFrameForDetection() {
+            if (!cameraReady || sendingFrame) {
+                return;
+            }
+
+            const video = document.getElementById("cameraFeed");
+
+            if (!video.videoWidth || !video.videoHeight) {
+                return;
+            }
+
+            sendingFrame = true;
+
+            const canvas = document.getElementById("captureCanvas");
+            const scale = Math.min(1, 1280 / video.videoWidth);
+
+            canvas.width = Math.round(video.videoWidth * scale);
+            canvas.height = Math.round(video.videoHeight * scale);
+
+            const context = canvas.getContext("2d");
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) {
+                    sendingFrame = false;
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append("image", blob, "frame.jpg");
+
+                try {
+                    await fetch("/browser_frame", {
+                        method: "POST",
+                        body: formData
+                    });
+                } catch (error) {
+                    console.error("[FRAME UPLOAD ERROR]", error);
+                } finally {
+                    sendingFrame = false;
+                }
+            }, "image/jpeg", 0.88);
+        }
+
+        async function refreshDetection() {
+            try {
+                const response = await fetch("/last_detection");
+                const event = await response.json();
+
+                if (!event || !event.detections || event.detections.length === 0) {
+                    return;
+                }
+
+                if (event.id === lastEventId) {
+                    return;
+                }
+
+                lastEventId = event.id;
+
+                const feed = document.getElementById("cameraFeed");
+                const hasWatchlist = event.detections.some(
+                    detection => detection.is_watchlist
+                );
+
+                feed.classList.add(
+                    hasWatchlist ? "watchlist-flash" : "snap-flash"
+                );
+
+                setTimeout(() => {
+                    feed.classList.remove("watchlist-flash", "snap-flash");
+                }, 500);
+
+                document.getElementById("noDetection").style.display = "none";
+
+                document.getElementById("detectionResults").innerHTML =
+                    event.detections
+                        .map((detection, index) => buildDetectionCard(detection, index + 1))
+                        .join("");
+
+                document.getElementById("sessionCount").innerText =
+                    event.session_count;
+
+                document.getElementById("lastTime").innerText =
+                    event.timestamp;
+
+                document.getElementById("snapImage").src =
+                    "/static/uploads/" + event.image_name + "?v=" + event.id;
+
+                document.getElementById("snapImageWrap").style.display = "block";
+
+            } catch (error) {
+                console.error("[DETECTION STATUS ERROR]", error);
+            }
+        }
+
+        async function checkWatchlistAlert() {
+            try {
+                const response = await fetch("/watchlist_alert");
+                const alert = await response.json();
+
+                if (!alert) {
+                    return;
+                }
+
+                const banner = document.getElementById("watchlistAlert");
+
+                document.getElementById("alertPlate").innerText = alert.plate;
+                document.getElementById("alertReason").innerText =
+                    "Reason: " + alert.reason + " • " + alert.time;
+
+                banner.style.display = "block";
+
+                clearTimeout(alertTimeout);
+
+                alertTimeout = setTimeout(() => {
+                    banner.style.display = "none";
+                }, 6000);
+
+            } catch (error) {
+                console.error("[WATCHLIST ALERT ERROR]", error);
+            }
+        }
+
+        loadCameraList();
+
+        // A frame is attempted every 1.5 seconds.
+        // Flask rejects new frames while CPU detection is still processing.
+        setInterval(sendFrameForDetection, 1500);
+        setInterval(refreshDetection, 1000);
+        setInterval(checkWatchlistAlert, 1000);
+    </script>
+</body>
+</html>

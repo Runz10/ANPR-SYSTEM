@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>  Archives - AI ANPR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --cream: #E9E6DD;
+            --taupe: #C4AD9D;
+            --black: #000000;
+            --coral: #F57251;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--cream);
+            color: var(--black);
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+
+        /* ── Nav ── */
+        .anpr-nav {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 16px;
+            padding: 10px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--black);
+            text-decoration: none;
+        }
+        .nav-brand i { font-size: 1.3rem; color: var(--coral); }
+        .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+        .nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #666;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .nav-item:hover { background: var(--cream); color: var(--black); }
+        .nav-item.active { background: var(--coral); color: var(--white); }
+        .nav-item.active:hover { background: #e05e3e; color: var(--white); }
+
+        /* ── Main Card ── */
+        .clean-container {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 12px 35px rgba(0,0,0,.05);
+        }
+
+        /* ── Stats Grid ── */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: var(--cream);
+            border: 1px solid var(--taupe);
+            border-radius: 16px;
+            padding: 18px;
+            text-align: center;
+            transition: 0.25s;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+        .stat-card i { font-size: 1.6rem; color: var(--coral); }
+        .stat-card h3 { margin: 8px 0 3px; font-weight: 800; font-size: 1.5rem; }
+        .stat-card p { margin: 0; color: #888; font-size: 0.82rem; }
+
+        /* ── Toolbar ── */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .filters-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .filters-row input {
+            border: 1.5px solid var(--taupe);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 0.85rem;
+            background: var(--cream);
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: 0.2s;
+            height: 36px;
+        }
+        .filters-row input:focus { border-color: var(--coral); background: var(--white); }
+
+        .btn-filter {
+            background: var(--black); color: var(--white); border: none;
+            padding: 0 16px; border-radius: 8px; font-weight: 600;
+            font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+            display: inline-flex; align-items: center; gap: 5px; height: 36px;
+        }
+        .btn-filter:hover { background: #333; }
+
+        .btn-reset {
+            background: var(--taupe); color: var(--black); border: none;
+            padding: 0 14px; border-radius: 8px; font-weight: 600;
+            font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 5px; height: 36px;
+        }
+        .btn-reset:hover { background: #b09080; color: var(--white); }
+
+        /* ── Table ── */
+        .table-scroll {
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 55vh;
+            margin-top: 6px;
+        }
+        .table-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .table-scroll::-webkit-scrollbar-track { background: var(--cream); border-radius: 10px; }
+        .table-scroll::-webkit-scrollbar-thumb { background: var(--taupe); border-radius: 10px; }
+
+        .custom-table {
+            color: var(--black);
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+            min-width: 960px;
+        }
+        .custom-table thead {
+            position: sticky;
+            top: 0;
+            background: var(--white);
+            z-index: 10;
+        }
+        .custom-table th {
+            color: #666;
+            text-transform: uppercase;
+            font-size: 0.72rem;
+            letter-spacing: 1px;
+            padding: 10px 14px;
+            border-bottom: 2px solid var(--taupe);
+            white-space: nowrap;
+        }
+        .custom-table td {
+            padding: 12px 14px;
+            background: var(--cream);
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .custom-table tr td:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+        .custom-table tr td:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+        .custom-table tbody tr:hover td { background: #dedad1; }
+
+        /* Plate text */
+        .plate-text {
+            font-weight: 800;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+            color: var(--coral);
+        }
+
+        /* Vehicle badges */
+        .vehicle-badge {
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 0.72rem; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .vehicle-badge.car        { background: #d1fae5; color: #065f46; }
+        .vehicle-badge.motorcycle { background: #dbeafe; color: #1e40af; }
+        .vehicle-badge.truck      { background: #fef3c7; color: #92400e; }
+        .vehicle-badge.bus        { background: #fee2e2; color: #991b1b; }
+        .vehicle-badge.van        { background: #ede9fe; color: #5b21b6; }
+        .vehicle-badge.unknown    { background: #eeeeee; color: #555555; }
+
+        /* Confidence bar */
+        .conf-wrap { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+        .conf-bar-bg { width: 55px; height: 6px; background: #ddd; border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+        .conf-bar-fill { height: 100%; border-radius: 3px; background: var(--coral); }
+        .conf-label { font-size: 0.78rem; font-weight: 700; }
+
+        /* Expires badge */
+        .expires-soon {
+            background: rgba(220, 53, 69, 0.12);
+            color: #dc3545;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border: 1px solid rgba(220, 53, 69, 0.3);
+        }
+        .expires-ok {
+            background: rgba(245, 114, 81, 0.12);
+            color: var(--coral);
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border: 1px solid rgba(245, 114, 81, 0.3);
+        }
+
+        /* Action buttons */
+        .btn-restore {
+            background: none; border: 1px solid #28a745;
+            color: #28a745; padding: 5px 10px; border-radius: 6px;
+            font-size: 0.75rem; font-weight: 600; cursor: pointer;
+            transition: 0.2s; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .btn-restore:hover { background: #28a745; color: var(--white); }
+
+        .btn-del {
+            background: none; border: 1px solid var(--coral);
+            color: var(--coral); padding: 5px 10px; border-radius: 6px;
+            font-size: 0.75rem; font-weight: 600; cursor: pointer;
+            transition: 0.2s; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .btn-del:hover { background: var(--coral); color: var(--white); }
+
+        /* Empty state */
+        .empty-state { text-align: center; padding: 60px 20px; color: #aaa; }
+        .empty-state i { font-size: 3.5rem; color: var(--taupe); display: block; margin-bottom: 12px; }
+
+        /* Bottom nav */
+        .bottom-nav {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-top: 16px; flex-wrap: wrap; gap: 10px;
+        }
+        .btn-back {
+            background: none; color: var(--black); border: none;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-back:hover { color: var(--coral); }
+        .record-count { font-size: 0.78rem; color: #888; font-weight: 600; }
+
+        @media (max-width: 768px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav class="anpr-nav">
+    <div class="nav-inner">
+        <a href="/" class="nav-brand">
+            <i class="bi bi-camera-fill"></i> AI ANPR
+        </a>
+        <div class="nav-links">
+            <a href="/" class="nav-item"><i class="bi bi-house-fill"></i> Dashboard</a>
+            <a href="/camera" class="nav-item"><i class="bi bi-camera-video-fill"></i> Live Camera</a>
+            <a href="/history" class="nav-item"><i class="bi bi-clock-history"></i> History</a>
+            <a href="/analytics" class="nav-item"><i class="bi bi-bar-chart-fill"></i> Analytics</a>
+            <a href="/watchlist" class="nav-item"><i class="bi bi-shield-exclamation"></i> Watchlist</a>
+            <a href="/archives" class="nav-item active"><i class="bi bi-archive-fill"></i> Archives</a>
+        </div>
+    </div>
+</nav>
+
+<!-- ── Main ── -->
+<div class="clean-container">
+
+    <!-- Header -->
+    <div class="page-title">
+        <i class="bi bi-archive-fill"></i>
+        <div>
+            <h2 class="fw-bold m-0">Archives</h2>
+            <p class="page-subtitle">Deleted records are retained here for 30 days before permanent removal.</p>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="bi bi-archive"></i>
+            <h3>{{ total_archived }}</h3>
+            <p>Total Archived</p>
+        </div>
+        <div class="stat-card">
+            <i class="bi bi-exclamation-triangle"></i>
+            <h3>{{ expiring_soon }}</h3>
+            <p>Expiring in 7 Days</p>
+        </div>
+        <div class="stat-card">
+            <i class="bi bi-calendar-x"></i>
+            <h3>30</h3>
+            <p>Days Retention</p>
+        </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <form method="GET" action="/archives" class="filters-row">
+            <input type="text" name="search" placeholder="🔍 Search plate..."
+                   value="{{ search }}" style="width: 200px;">
+            <button type="submit" class="btn-filter">
+                <i class="bi bi-search"></i> Search
+            </button>
+            {% if search %}
+                <a href="/archives" class="btn-reset">
+                    <i class="bi bi-x"></i> Clear
+                </a>
+            {% endif %}
+        </form>
+        <span class="record-count">{{ data|length }} record{{ 's' if data|length != 1 }}</span>
+    </div>
+
+    <!-- Table -->
+    <div class="table-scroll">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Orig. ID</th>
+                    <th>Plate Number</th>
+                    <th>State</th>
+                    <th>Vehicle Type</th>
+                    <th>JPJ Class</th>
+                    <th>Category</th>
+                    <th>Confidence</th>
+                    <th>Detected At</th>
+                    <th>Deleted On</th>
+                    <th>Expires</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                {% set days_left = ((row[10] - now).days) if row[10] else 0 %}
+                <tr>
+                    <td class="opacity-50" style="font-size:0.8rem;">#{{ row[1] }}</td>
+
+                    <td><span class="plate-text">{{ row[2] }}</span></td>
+
+                    <td style="font-size:0.85rem;">{{ row[6] }}</td>
+
+                    <td>
+                        {% set vtype = row[3].lower() if row[3] else 'unknown' %}
+                        {% if 'car' in vtype %}
+                            <span class="vehicle-badge car"><i class="bi bi-car-front-fill"></i> {{ row[3] }}</span>
+                        {% elif 'motorcycle' in vtype or 'bike' in vtype %}
+                            <span class="vehicle-badge motorcycle"><i class="bi bi-bicycle"></i> {{ row[3] }}</span>
+                        {% elif 'truck' in vtype or 'lorry' in vtype %}
+                            <span class="vehicle-badge truck"><i class="bi bi-truck-front-fill"></i> {{ row[3] }}</span>
+                        {% elif 'bus' in vtype %}
+                            <span class="vehicle-badge bus"><i class="bi bi-bus-front-fill"></i> {{ row[3] }}</span>
+                        {% elif 'van' in vtype %}
+                            <span class="vehicle-badge van"><i class="bi bi-truck"></i> {{ row[3] }}</span>
+                        {% else %}
+                            <span class="vehicle-badge unknown"><i class="bi bi-question-circle"></i> {{ row[3] }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td style="font-size:0.82rem; color:#666;">{{ row[4] }}</td>
+                    <td style="font-size:0.82rem; color:#666;">{{ row[5] }}</td>
+
+                    <td>
+                        <div class="conf-wrap">
+                            <div class="conf-bar-bg">
+                                <div class="conf-bar-fill" style="width: {{ (row[7] * 100)|round(0) }}%"></div>
+                            </div>
+                            <span class="conf-label">{{ (row[7] * 100)|round(1) }}%</span>
+                        </div>
+                    </td>
+
+                    <td style="font-size:0.78rem; color:#888;">{{ row[8] }}</td>
+                    <td style="font-size:0.78rem; color:#888;">{{ row[9] }}</td>
+
+                    <td>
+                        <span class="{{ 'expires-soon' if days_left <= 7 else 'expires-ok' }}">
+                            <i class="bi bi-clock"></i> {{ days_left }}d left
+                        </span>
+                    </td>
+
+                    <td class="text-end">
+                        <a href="/archives/restore/{{ row[0] }}"
+                           class="btn-restore"
+                           onclick="return confirm('Restore this record to history?')">
+                            <i class="bi bi-arrow-counterclockwise"></i> Restore
+                        </a>
+                        <a href="/archives/delete/{{ row[0] }}"
+                           class="btn-del ms-1"
+                           onclick="return confirm('Permanently delete this record? This cannot be undone.')">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {% if not data %}
+                <tr>
+                    <td colspan="11">
+                        <div class="empty-state">
+                            <i class="bi bi-archive"></i>
+                            <p class="fw-600">No archived records found.</p>
+                            <p style="font-size:0.85rem;">Records deleted from history will appear here.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <a href="/history" class="btn-back">
+            <i class="bi bi-arrow-left"></i> Back to History
+        </a>
+        <span class="record-count">{{ total_archived }} total archived records</span>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - AI ANPR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --cream: #E9E6DD;
+            --taupe: #C4AD9D;
+            --black: #000000;
+            --coral: #F57251;
+            --white: #ffffff;
+            --coral-light: #f78f6e;
+            --taupe-dark: #a88f7e;
+            --green: #10b981;
+            --yellow: #f59e0b;
+            --blue: #3b82f6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--cream) 0%, #f5f2ea 100%);
+            color: var(--black);
+            min-height: 100vh;
+            padding: 24px 20px;
+        }
+        
+        /* ── Global Nav ── */
+        .anpr-nav {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 16px;
+            padding: 10px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--black);
+        }
+        .nav-brand i { font-size: 1.3rem; color: var(--coral); }
+        .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+        .nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #666;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .nav-item:hover { background: var(--cream); color: var(--black); }
+        .nav-item.active { background: var(--coral); color: var(--white); }
+        .nav-item.active:hover { background: #e05e3e; color: var(--white); }
+        
+        .container-custom {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+        
+        /* Cards */
+        .clean-container {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 24px;
+            padding: 1.8rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .clean-container:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 45px rgba(0,0,0,0.08);
+        }
+        
+        /* Stats Grid - 4 cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, var(--cream) 0%, #f1eee7 100%);
+            border: 1px solid var(--taupe);
+            border-radius: 20px;
+            padding: 20px 16px;
+            text-align: center;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--coral);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: 12px;
+        }
+        
+        .stat-icon i {
+            padding: 10px;
+            border-radius: 16px;
+            background: rgba(245,114,81,0.1);
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--black);
+            line-height: 1.1;
+            margin-bottom: 6px;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #888;
+            font-weight: 600;
+        }
+        
+        .stat-trend {
+            font-size: 0.7rem;
+            margin-top: 8px;
+            color: var(--coral);
+            font-weight: 600;
+        }
+        
+        /* Section Headers */
+        .section-header {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--cream);
+        }
+        
+        .section-header i {
+            font-size: 1.3rem;
+            color: var(--coral);
+        }
+        
+        /* Chart containers */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 10px;
+        }
+        
+        /* Row spacing */
+        .row-custom {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+            margin-top: 24px;
+        }
+        
+        /* Insights box - Enhanced with multiple insights */
+        .insights-box {
+            background: linear-gradient(135deg, var(--black) 0%, #1a1a1a 100%);
+            border-radius: 20px;
+            padding: 24px;
+            color: var(--white);
+            margin-top: 24px;
+        }
+        
+        .insights-box h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--coral);
+        }
+        
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 5px;
+        }
+        
+        .insight-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 16px;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .insight-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .insight-icon {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+            color: var(--coral);
+        }
+        
+        .insight-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--taupe);
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .insight-value {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        
+        .insight-sub {
+            font-size: 0.75rem;
+            color: var(--taupe);
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .row-custom {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .insights-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-custom">
+    
+    <!-- ── Navigation Bar (from history page) ── -->
+    <nav class="anpr-nav">
+        <div class="nav-inner">
+            <div class="nav-brand">
+                <i class="bi bi-camera2"></i> AI ANPR
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-item"><i class="bi bi-house-fill"></i> Home</a>
+                <a href="/camera" class="nav-item"><i class="bi bi-camera-video-fill"></i> Live Camera</a>
+                <a href="/history" class="nav-item"><i class="bi bi-clock-history"></i> History</a>
+                <a href="/analytics" class="nav-item active"><i class="bi bi-bar-chart-fill"></i> Analytics</a>
+                <a href="/watchlist" class="nav-item"><i class="bi bi-shield-exclamation"></i> Watchlist</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-database-fill"></i>
+            </div>
+            <div class="stat-value">{{ total|default(0) }}</div>
+            <div class="stat-label">Total Detections</div>
+            <div class="stat-trend">
+                <i class="bi bi-clock-history"></i> All time
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-calendar-check-fill"></i>
+            </div>
+            <div class="stat-value">{{ today|default(0) }}</div>
+            <div class="stat-label">Today's Detections</div>
+            <div class="stat-trend">
+                <i class="bi bi-graph-up"></i> Last 24 hours
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-credit-card-2-front-fill"></i>
+            </div>
+            <div class="stat-value">{{ unique_plates|default(0) }}</div>
+            <div class="stat-label">Unique Plates</div>
+            <div class="stat-trend">
+                <i class="bi bi-car-front-fill"></i> Distinct vehicles
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="bi bi-percent"></i>
+            </div>
+            <div class="stat-value">
+                {% set avg_conf = (average_confidence|default(0) * 100)|round(1) %}
+                {{ avg_conf }}%
+            </div>
+            <div class="stat-label">Avg. Confidence</div>
+            <div class="stat-trend">
+                <i class="bi bi-check-circle-fill"></i> Detection accuracy
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Trend Chart -->
+    <div class="clean-container">
+        <div class="section-header">
+            <i class="bi bi-graph-up"></i>
+            <span>Detection Trends — Last 7 Days</span>
+        </div>
+        <div class="chart-container">
+            <canvas id="dailyChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Vehicle Type + State Charts -->
+    <div class="row-custom">
+        <div class="clean-container">
+            <div class="section-header">
+                <i class="bi bi-pie-chart-fill"></i>
+                <span>Vehicle Type Distribution</span>
+            </div>
+            <div class="chart-container" style="height: 280px;">
+                <canvas id="vtypeChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="clean-container">
+            <div class="section-header">
+                <i class="bi bi-map-fill"></i>
+                <span>Top States by Detections</span>
+            </div>
+            <div class="chart-container" style="height: 280px;">
+                <canvas id="stateChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enhanced Insights Box with Bootstrap Icons -->
+    <div class="insights-box">
+        <h3>
+            <i class="bi bi-lightbulb-fill"></i>
+            Key Insights & Analytics
+        </h3>
+        <div class="insights-grid">
+            {% if daily_values and daily_values|length > 0 %}
+                {% set peak = daily_values|max %}
+                {% set peak_day = daily_labels[daily_values.index(peak)] if daily_labels else 'N/A' %}
+                <div class="insight-card">
+                    <div class="insight-icon">
+                        <i class="bi bi-calendar-week-fill"></i>
+                    </div>
+                    <div class="insight-label">PEAK DETECTION DAY</div>
+                    <div class="insight-value">{{ peak_day }}</div>
+                    <div class="insight-sub">{{ peak }} detections recorded</div>
+                </div>
+                
+                {% if peak > 0 and daily_values|length > 1 %}
+                    {% set total_week = daily_values|sum %}
+                    {% set avg_per_day = (total_week / daily_values|length)|round(1) %}
+                    <div class="insight-card">
+                        <div class="insight-icon">
+                            <i class="bi bi-graph-up-arrow"></i>
+                        </div>
+                        <div class="insight-label">AVERAGE DAILY</div>
+                        <div class="insight-value">{{ avg_per_day }}</div>
+                        <div class="insight-sub">detections per day</div>
+                    </div>
+                {% endif %}
+            {% endif %}
+            
+            {% if vtype_values and vtype_values|length > 0 %}
+                {% set total_vehicles = vtype_values|sum %}
+                {% set most_common_index = vtype_values.index(vtype_values|max) %}
+                {% set most_common_type = vtype_labels[most_common_index] if vtype_labels else 'N/A' %}
+                <div class="insight-card">
+                    <div class="insight-icon">
+                        <i class="bi bi-car-front-fill"></i>
+                    </div>
+                    <div class="insight-label">MOST COMMON VEHICLE</div>
+                    <div class="insight-value">{{ most_common_type }}</div>
+                    <div class="insight-sub">{{ vtype_values|max }} vehicles ({{ ((vtype_values|max / total_vehicles) * 100)|round(1) }}%)</div>
+                </div>
+            {% endif %}
+            
+            {% if state_values and state_values|length > 0 %}
+                {% set most_common_state_index = state_values.index(state_values|max) %}
+                {% set most_common_state = state_labels[most_common_state_index] if state_labels else 'N/A' %}
+                <div class="insight-card">
+                    <div class="insight-icon">
+                        <i class="bi bi-geo-alt-fill"></i>
+                    </div>
+                    <div class="insight-label">TOP STATE</div>
+                    <div class="insight-value">{{ most_common_state }}</div>
+                    <div class="insight-sub">{{ state_values|max }} detections</div>
+                </div>
+            {% endif %}
+            
+            {% if unique_plates and total %}
+                {% set repeat_rate = ((total - unique_plates) / total * 100)|round(1) if total > 0 else 0 %}
+                <div class="insight-card">
+                    <div class="insight-icon">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </div>
+                    <div class="insight-label">REPEAT RATE</div>
+                    <div class="insight-value">{{ repeat_rate }}%</div>
+                    <div class="insight-sub">vehicles seen multiple times</div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Ensure data exists with fallbacks
+    const dailyLabels = {{ daily_labels | tojson | default('[]') }};
+    const dailyValues = {{ daily_values | tojson | default('[]') }};
+    const vtypeLabels = {{ vtype_labels | tojson | default('[]') }};
+    const vtypeValues = {{ vtype_values | tojson | default('[]') }};
+    const stateLabels = {{ state_labels | tojson | default('[]') }};
+    const stateValues = {{ state_values | tojson | default('[]') }};
+    
+    const coral = '#F57251';
+    const cream = '#E9E6DD';
+    const palette = ['#F57251', '#C4AD9D', '#2E2E2E', '#E8A87C', '#8B6F5E', '#F0C8A0', '#5C4033', '#D4906A', '#A07850', '#7A5C44'];
+    
+    // Daily bar chart
+    if (dailyLabels.length > 0 && dailyValues.length > 0) {
+        new Chart(document.getElementById('dailyChart'), {
+            type: 'bar',
+            data: {
+                labels: dailyLabels,
+                datasets: [{
+                    label: 'Detections',
+                    data: dailyValues,
+                    backgroundColor: coral,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barPercentage: 0.7,
+                    categoryPercentage: 0.8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#000',
+                        titleFont: { family: 'Inter', size: 12 },
+                        bodyFont: { family: 'Inter', size: 11 },
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: { 
+                        grid: { display: false },
+                        ticks: { font: { family: 'Inter', size: 11, weight: '600' } }
+                    },
+                    y: { 
+                        grid: { color: cream, drawBorder: false },
+                        beginAtZero: true,
+                        ticks: { font: { family: 'Inter', size: 11 }, stepSize: 1 }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Vehicle type doughnut chart
+    if (vtypeLabels.length > 0 && vtypeValues.length > 0) {
+        new Chart(document.getElementById('vtypeChart'), {
+            type: 'doughnut',
+            data: {
+                labels: vtypeLabels,
+                datasets: [{
+                    data: vtypeValues,
+                    backgroundColor: palette.slice(0, vtypeLabels.length),
+                    borderWidth: 2,
+                    borderColor: '#fff',
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '60%',
+                plugins: {
+                    legend: { 
+                        position: 'bottom', 
+                        labels: { 
+                            font: { family: 'Inter', size: 11, weight: '600' },
+                            padding: 12,
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percent = ((value / total) * 100).toFixed(1);
+                                return `${label}: ${value} (${percent}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // State horizontal bar chart
+    if (stateLabels.length > 0 && stateValues.length > 0) {
+        new Chart(document.getElementById('stateChart'), {
+            type: 'bar',
+            data: {
+                labels: stateLabels,
+                datasets: [{
+                    label: 'Detections',
+                    data: stateValues,
+                    backgroundColor: palette.slice(0, stateLabels.length),
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    barPercentage: 0.8,
+                    categoryPercentage: 0.9
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Detections: ${context.raw}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { 
+                        grid: { color: cream, drawBorder: false },
+                        beginAtZero: true,
+                        ticks: { font: { family: 'Inter', size: 11 }, stepSize: 1 }
+                    },
+                    y: { 
+                        grid: { display: false },
+                        ticks: { font: { family: 'Inter', size: 11, weight: '600' } }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Fallback for empty data
+    if (dailyLabels.length === 0 || dailyValues.length === 0) {
+        const ctx = document.getElementById('dailyChart').getContext('2d');
+        ctx.font = '14px Inter';
+        ctx.fillStyle = '#C4AD9D';
+        ctx.textAlign = 'center';
+        ctx.fillText('No data available', ctx.canvas.width / 2, ctx.canvas.height / 2);
+    }
+</script>
+
+</body>
+</html>

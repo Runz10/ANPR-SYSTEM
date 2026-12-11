@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watchlist - AI ANPR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --cream: #E9E6DD;
+            --taupe: #C4AD9D;
+            --black: #000000;
+            --coral: #F57251;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--cream);
+            color: var(--black);
+            min-height: 100vh;
+            padding: 25px 20px;
+        }
+        .clean-container {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 20px;
+            padding: 1.8rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.04);
+            margin-bottom: 16px;
+        }
+        .add-form { display: flex; gap: 10px; flex-wrap: wrap; }
+        .add-form input {
+            border: 1.5px solid var(--taupe);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            font-family: 'Inter', sans-serif;
+            background: var(--cream);
+            outline: none;
+            transition: 0.2s;
+            flex: 1;
+            min-width: 140px;
+        }
+        .add-form input:focus { border-color: var(--coral); background: var(--white); }
+        .btn-add {
+            background: var(--coral); color: var(--white); border: none;
+            padding: 10px 22px; border-radius: 10px; font-weight: 700;
+            font-size: 0.9rem; cursor: pointer; transition: 0.2s;
+            white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-add:hover { background: #e05e3e; }
+
+        .watchlist-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+        .watchlist-table thead th {
+            color: #666; text-transform: uppercase; font-size: 0.75rem;
+            letter-spacing: 1px; padding: 10px 14px;
+            border-bottom: 2px solid var(--taupe);
+        }
+        .watchlist-table td {
+            padding: 12px 14px;
+            background: rgba(245,114,81,0.08);
+            vertical-align: middle;
+        }
+        .watchlist-table tr td:first-child { border-top-left-radius: 10px; border-bottom-left-radius: 10px; }
+        .watchlist-table tr td:last-child { border-top-right-radius: 10px; border-bottom-right-radius: 10px; }
+
+        .plate-tag { font-size: 1.1rem; font-weight: 800; color: var(--coral); letter-spacing: 1.5px; }
+        .reason-tag { color: #555; font-size: 0.88rem; }
+
+        .btn-remove {
+            background: none; border: 1px solid var(--coral);
+            color: var(--coral); padding: 5px 12px;
+            border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+            cursor: pointer; transition: 0.2s; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 4px;
+        }
+        .btn-remove:hover { background: var(--coral); color: var(--white); }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: #888; }
+        .empty-icon { font-size: 2.5rem; color: var(--taupe); margin-bottom: 10px; }
+
+        .btn-back {
+            background: var(--taupe); color: var(--black); border: none;
+            padding: 9px 22px; border-radius: 10px; text-decoration: none;
+            font-weight: 600; transition: 0.3s;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-back:hover { background: var(--black); color: var(--white); }
+
+        .info-banner {
+            background: rgba(245,114,81,0.08);
+            border: 1px solid rgba(245,114,81,0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            color: #555;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        /* ── Global Nav ── */
+        .anpr-nav {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 16px;
+            padding: 10px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--black);
+        }
+        .nav-brand i { font-size: 1.3rem; color: var(--coral); }
+        .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+        .nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #666;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .nav-item:hover { background: var(--cream); color: var(--black); }
+        .nav-item.active { background: var(--coral); color: var(--white); }
+        .nav-item.active:hover { background: #e05e3e; color: var(--white); }
+
+    </style>
+</head>
+<body>
+
+    <!-- ── Navigation ── -->
+    <nav class="anpr-nav">
+        <div class="nav-inner">
+            <div class="nav-brand">
+                <i class="bi bi-camera2"></i> AI ANPR
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-item "><i class="bi bi-house-fill"></i> Home</a>
+                <a href="/camera" class="nav-item "><i class="bi bi-camera-video-fill"></i> Live Camera</a>
+                <a href="/history" class="nav-item "><i class="bi bi-clock-history"></i> History</a>
+                <a href="/analytics" class="nav-item "><i class="bi bi-bar-chart-fill"></i> Analytics</a>
+                <a href="/watchlist" class="nav-item active"><i class="bi bi-shield-exclamation"></i> Watchlist</a>
+            </div>
+        </div>
+    </nav>
+
+<div class="container" style="max-width:780px;">
+
+    <div class="clean-container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h1 class="fw-bold m-0 fs-3 d-flex align-items-center gap-2">
+                <i class="bi bi-shield-exclamation" style="color:var(--coral);"></i> Watchlist
+            </h1>
+            
+        </div>
+
+        <div class="info-banner">
+            <i class="bi bi-info-circle-fill" style="color:var(--coral); margin-top:2px; flex-shrink:0;"></i>
+            <span>Plates on this list will trigger a <strong>red alert banner</strong> on the Live Camera page and be <strong>highlighted in red</strong> in Detection History when detected.</span>
+        </div>
+
+        <!-- Add Form -->
+        <form action="/watchlist/add" method="POST">
+            <div class="add-form">
+                <input type="text" name="plate" placeholder="Plate number e.g. W 1234 A" required style="text-transform:uppercase;">
+                <input type="text" name="reason" placeholder="Reason (e.g. Stolen vehicle)">
+                <button type="submit" class="btn-add">
+                    <i class="bi bi-plus-lg"></i> Add to Watchlist
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="clean-container">
+        {% if plates %}
+        <table class="watchlist-table">
+            <thead>
+                <tr>
+                    <th><i class="bi bi-credit-card-2-front me-1"></i> Plate Number</th>
+                    <th><i class="bi bi-chat-text me-1"></i> Reason</th>
+                    <th><i class="bi bi-calendar me-1"></i> Added On</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in plates %}
+                <tr>
+                    <td><span class="plate-tag">{{ p[1] }}</span></td>
+                    <td><span class="reason-tag">{{ p[2] or '—' }}</span></td>
+                    <td style="font-size:0.82rem; color:#888;">
+                        {{ p[3].strftime('%Y-%m-%d %H:%M') if p[3] else '—' }}
+                    </td>
+                    <td class="text-end">
+                        <a href="/watchlist/delete/{{ p[0] }}" class="btn-remove" onclick="return confirm('Remove from watchlist?')">
+                            <i class="bi bi-trash"></i> Remove
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-shield-check"></i></div>
+            <p class="fw-bold mb-1">No plates on watchlist yet.</p>
+            <p style="font-size:0.85rem;">Add a plate number above to start monitoring it.</p>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+</body>
+</html>

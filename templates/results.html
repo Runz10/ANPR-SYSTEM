@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detection Results - AI ANPR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --cream: #E9E6DD;
+            --taupe: #C4AD9D;
+            --black: #000000;
+            --coral: #F57251;
+            --white: #ffffff;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--cream);
+            color: var(--black);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .clean-container {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.04);
+            margin-bottom: 24px;
+        }
+        .result-img {
+            border-radius: 15px;
+            border: 3px solid var(--taupe);
+            max-width: 100%;
+            height: auto;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+        }
+        .detection-count-badge {
+            background: var(--coral);
+            color: var(--white);
+            padding: 5px 16px;
+            border-radius: 100px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+        .plate-number {
+            font-size: 2.2rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            color: var(--coral);
+            margin: 8px 0;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .info-card {
+            background: var(--cream);
+            border: 1px solid var(--taupe);
+            border-radius: 12px;
+            padding: 14px;
+            text-align: center;
+        }
+        .info-card .label {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+        .info-card .value {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+        .conf-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: var(--taupe);
+            color: var(--black);
+            display: inline-block;
+            margin-top: 6px;
+        }
+        /* Multi-detection grid */
+        .detection-card {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .detection-card .plate-number { font-size: 1.8rem; }
+        .detection-index {
+            background: var(--black);
+            color: var(--white);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+        .btn-back {
+            background: var(--taupe);
+            color: var(--black);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-back:hover { background: var(--black); color: var(--white); }
+        .btn-history {
+            background: var(--black);
+            color: var(--white);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-history:hover { background: #333; color: var(--white); }
+        .no-detection {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        .no-detection i { font-size: 2.5rem; color: var(--taupe); margin-bottom: 12px; }
+
+        /* ── Global Nav ── */
+        .anpr-nav {
+            background: var(--white);
+            border: 1px solid var(--taupe);
+            border-radius: 16px;
+            padding: 10px 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+        .nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            font-size: 1rem;
+            color: var(--black);
+        }
+        .nav-brand i { font-size: 1.3rem; color: var(--coral); }
+        .nav-links { display: flex; gap: 4px; flex-wrap: wrap; }
+        .nav-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: #666;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+        .nav-item:hover { background: var(--cream); color: var(--black); }
+        .nav-item.active { background: var(--coral); color: var(--white); }
+        .nav-item.active:hover { background: #e05e3e; color: var(--white); }
+
+    </style>
+</head>
+<body>
+
+    <!-- ── Navigation ── -->
+    <nav class="anpr-nav">
+        <div class="nav-inner">
+            <div class="nav-brand">
+                <i class="bi bi-camera2"></i> AI ANPR
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-item active"><i class="bi bi-house-fill"></i> Home</a>
+                <a href="/camera" class="nav-item "><i class="bi bi-camera-video-fill"></i> Live Camera</a>
+                <a href="/history" class="nav-item "><i class="bi bi-clock-history"></i> History</a>
+                <a href="/analytics" class="nav-item "><i class="bi bi-bar-chart-fill"></i> Analytics</a>
+                <a href="/watchlist" class="nav-item "><i class="bi bi-shield-exclamation"></i> Watchlist</a>
+            </div>
+        </div>
+    </nav>
+
+<div class="container" style="max-width: 860px;">
+
+    <!-- Uploaded Image -->
+    <div class="clean-container text-center">
+        <span class="badge" style="background:var(--black); color:var(--white); font-size:0.5em; padding:6px 14px; border-radius:6px; letter-spacing:1px;">
+            DETECTION COMPLETE
+        </span>
+        <div class="mt-3">
+            <img src="{{ url_for('static', filename='uploads/' + image_name) }}" class="result-img" alt="Uploaded Image" style="max-width:480px;">
+        </div>
+
+        {% if detections %}
+        <div class="mt-3">
+            <span class="detection-count-badge">
+                <i class="bi bi-grid"></i>
+                {{ detections|length }} Plate{{ 's' if detections|length > 1 else '' }} Detected
+            </span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if detections %}
+        {% if detections|length == 1 %}
+        <!-- Single detection — original layout -->
+        <div class="clean-container text-center">
+            <p class="text-uppercase mb-0" style="color:#666; font-size:0.78rem; letter-spacing:2px;">Extracted Plate Number</p>
+            <div class="plate-number">{{ detections[0].text }}</div>
+            <span class="conf-badge">CONFIDENCE: {{ (detections[0].confidence * 100)|round(1) }}%</span>
+            <div class="info-grid">
+                <div class="info-card">
+                    <div class="label">State</div>
+                    <div class="value">{{ detections[0].state }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Vehicle Type</div>
+                    <div class="value">{{ detections[0].vehicle_type }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">JPJ Class</div>
+                    <div class="value">{{ detections[0].jpj_class }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">Category</div>
+                    <div class="value">{{ detections[0].category }}</div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- Multiple detections — card grid -->
+        <div class="row g-3 mb-3">
+            {% for d in detections %}
+            <div class="col-md-6">
+                <div class="detection-card">
+                    <span class="detection-index">
+                        <i class="bi bi-car-front"></i> Vehicle {{ loop.index }}
+                    </span>
+                    <p class="text-uppercase mb-0" style="color:#666; font-size:0.68rem; letter-spacing:2px;">Plate Number</p>
+                    <div class="plate-number">{{ d.text }}</div>
+                    <span class="conf-badge">{{ (d.confidence * 100)|round(1) }}%</span>
+                    <div class="info-grid mt-2">
+                        <div class="info-card">
+                            <div class="label">State</div>
+                            <div class="value">{{ d.state }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="label">Vehicle</div>
+                            <div class="value">{{ d.vehicle_type }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="label">JPJ Class</div>
+                            <div class="value">{{ d.jpj_class }}</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="label">Category</div>
+                            <div class="value">{{ d.category }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+    {% else %}
+    <!-- No detections -->
+    <div class="clean-container">
+        <div class="no-detection">
+            <div><i class="bi bi-slash-circle"></i></div>
+            <p class="fw-bold mb-1">No plates detected</p>
+            <p style="font-size:0.85rem;">The system could not find a readable plate in this image. Try a clearer or closer photo.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="pb-4"></div>
+
+</div>
+</body>
+</html>
